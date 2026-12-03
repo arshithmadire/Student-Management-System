@@ -1,3 +1,21 @@
+# Python
 __pycache__/
 *.pyc
+*.pyo
+
+# IDE
 .vscode/
+.idea/
+
+# Temporary files
+tempCodeRunnerFile.py
+*.tmp
+
+# Virtual environments
+venv/
+.venv/
+
+# Environment variables
+.env
+
+students.csv

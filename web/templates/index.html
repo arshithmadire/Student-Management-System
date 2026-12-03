@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Management System — Academic Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <!-- Minimal ambient light backdrop & cursor spotlight (hidden on touch/reduced-motion) -->
+    <div class="ambient-scene" aria-hidden="true">
+        <div class="ambient-wash ambient-wash-top"></div>
+        <div class="ambient-wash ambient-wash-side"></div>
+        <div class="cursor-spotlight" id="cursorSpotlight"></div>
+    </div>
+
+    <div class="app-shell">
+        <!-- Top Navigation / Header -->
+        <header class="glass-panel topbar">
+            <div class="brand">
+                <div class="brand-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+                        <path d="M6 12v5c3 3 9 3 12 0v-5"/>
+                    </svg>
+                </div>
+                <div class="brand-text">
+                    <h1>Student Management System</h1>
+                    <p>Academic performance tracker &amp; CSV record management</p>
+                </div>
+            </div>
+
+            <div class="topbar-actions">
+                <span class="sync-pill" title="Data is stored persistently in students.csv">
+                    <span class="sync-dot" aria-hidden="true"></span>
+                    CSV Synced
+                </span>
+                <button type="button" id="openAddModalBtn" class="btn btn-primary">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <line x1="12" y1="5" x2="12" y2="19"/>
+                        <line x1="5" y1="12" x2="19" y2="12"/>
+                    </svg>
+                    Add Student
+                </button>
+            </div>
+        </header>
+
+        <main class="dashboard-main">
+            <!-- Floating Summary Statistic Cards -->
+            <section class="stats-grid" aria-label="Class summary statistics">
+                <article class="glass-panel stat-card float-card float-delay-1">
+                    <div class="stat-header">
+                        <span class="stat-label">Total Students</span>
+                        <span class="stat-icon stat-icon-blue" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                                <circle cx="9" cy="7" r="4"/>
+                                <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+                                <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                            </svg>
+                        </span>
+                    </div>
+                    <div class="stat-value" id="statTotalStudents">0</div>
+                    <p class="stat-subtext" id="statPassBreakdown">0 Passed · 0 Failed</p>
+                </article>
+
+                <article class="glass-panel stat-card float-card float-delay-2">
+                    <div class="stat-header">
+                        <span class="stat-label">Class Average</span>
+                        <span class="stat-icon stat-icon-violet" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M3 3v18h18"/>
+                                <path d="m19 9-5 5-4-4-3 3"/>
+                            </svg>
+                        </span>
+                    </div>
+                    <div class="stat-value" id="statClassAverage">0%</div>
+                    <div class="mini-progress" aria-hidden="true">
+                        <div class="mini-progress-fill" id="statAverageBar" style="width: 0%;"></div>
+                    </div>
+                </article>
+
+                <article class="glass-panel stat-card stat-card-topper float-card float-delay-3">
+                    <div class="stat-header">
+                        <span class="stat-label">Class Topper</span>
+                        <span class="stat-icon stat-icon-purple" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/>
+                                <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/>
+                                <path d="M4 22h16"/>
+                                <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/>
+                                <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/>
+                                <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>
+                            </svg>
+                        </span>
+                    </div>
+                    <div class="topper-name" id="statTopperName">No records yet</div>
+                    <div class="topper-meta" id="statTopperMeta">Add a student to compute class topper</div>
+                </article>
+            </section>
+
+            <!-- Student Records Directory -->
+            <section class="glass-panel directory-panel" aria-label="Student records directory">
+                <div class="directory-header">
+                    <div class="directory-title-group">
+                        <h2>Student Directory</h2>
+                        <span class="count-badge" id="tableCountBadge">0 records</span>
+                    </div>
+
+                    <!-- Dedicated Search by Roll Number -->
+                    <form id="rollLookupForm" class="roll-lookup-form" novalidate>
+                        <label for="rollLookupInput" class="sr-only">Search by exact roll number</label>
+                        <div class="input-with-icon roll-lookup-field">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M4 9h16"/>
+                                <path d="M4 15h16"/>
+                                <path d="M10 3 8 21"/>
+                                <path d="M16 3l-2 18"/>
+                            </svg>
+                            <input
+                                type="text"
+                                id="rollLookupInput"
+                                placeholder="Lookup roll number..."
+                                autocomplete="off"
+                            >
+                        </div>
+                        <button type="submit" class="btn btn-secondary">Find Roll</button>
+                    </form>
+                </div>
+
+                <!-- Live Table Search & Result Filter -->
+                <div class="toolbar">
+                    <div class="input-with-icon search-field">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="11" cy="11" r="8"/>
+                            <path d="m21 21-4.3-4.3"/>
+                        </svg>
+                        <input
+                            type="search"
+                            id="tableSearchInput"
+                            placeholder="Search table by student name or roll number..."
+                            aria-label="Search students in table"
+                            autocomplete="off"
+                        >
+                        <button type="button" id="clearSearchBtn" class="clear-input-btn hidden" aria-label="Clear search">
+                            &times;
+                        </button>
+                    </div>
+
+                    <div class="filter-pills" role="group" aria-label="Filter by result">
+                        <button type="button" class="filter-pill active" data-filter="ALL">All</button>
+                        <button type="button" class="filter-pill" data-filter="PASS">Passed</button>
+                        <button type="button" class="filter-pill" data-filter="FAIL">Failed</button>
+                    </div>
+                </div>
+
+                <!-- Responsive Student Table -->
+                <div class="table-wrapper">
+                    <table class="students-table" id="studentsTable">
+                        <thead>
+                            <tr>
+                                <th>Roll No.</th>
+                                <th>Student Name</th>
+                                <th>Marks (S1–S5)</th>
+                                <th>Total</th>
+                                <th>Average</th>
+                                <th>Percentage</th>
+                                <th>Grade</th>
+                                <th>Result</th>
+                                <th class="actions-col">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="studentsTableBody"></tbody>
+                    </table>
+
+                    <div id="emptyState" class="empty-state hidden">
+                        <div class="empty-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                                <polyline points="14 2 14 8 20 8"/>
+                                <line x1="9" y1="15" x2="15" y2="15"/>
+                            </svg>
+                        </div>
+                        <h3 id="emptyStateTitle">No student records found</h3>
+                        <p id="emptyStateSubtitle">Add a new student record or adjust your search filter.</p>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Add / Edit Student Modal -->
+    <dialog id="studentFormModal" class="glass-dialog" aria-labelledby="formModalTitle">
+        <form id="studentForm" class="modal-card" novalidate>
+            <div class="modal-header">
+                <div>
+                    <h2 id="formModalTitle">Add New Student</h2>
+                    <p id="formModalSubtitle" class="modal-subtitle">Enter student details and marks across 5 subjects (0–100).</p>
+                </div>
+                <button type="button" class="icon-close-btn" data-close-dialog="studentFormModal" aria-label="Close modal">
+                    &times;
+                </button>
+            </div>
+
+            <div id="formErrorBanner" class="form-error hidden" role="alert"></div>
+
+            <div class="form-grid-two">
+                <div class="form-group">
+                    <label for="studentNameInput">Student Name</label>
+                    <input type="text" id="studentNameInput" name="name" placeholder="e.g., Arshith Madire" required>
+                </div>
+                <div class="form-group">
+                    <label for="studentRollInput">Roll Number</label>
+                    <input type="text" id="studentRollInput" name="roll" placeholder="e.g., 24071A04B2" required>
+                </div>
+            </div>
+
+            <div class="marks-section">
+                <div class="marks-section-header">
+                    <span>Subject Marks (0–100)</span>
+                    <span class="hint-text">Pass threshold: 35 per subject</span>
+                </div>
+                <div class="marks-grid">
+                    <div class="form-group">
+                        <label for="subject1Input">Subject 1</label>
+                        <input type="number" id="subject1Input" class="mark-input" min="0" max="100" step="any" placeholder="0–100" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="subject2Input">Subject 2</label>
+                        <input type="number" id="subject2Input" class="mark-input" min="0" max="100" step="any" placeholder="0–100" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="subject3Input">Subject 3</label>
+                        <input type="number" id="subject3Input" class="mark-input" min="0" max="100" step="any" placeholder="0–100" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="subject4Input">Subject 4</label>
+                        <input type="number" id="subject4Input" class="mark-input" min="0" max="100" step="any" placeholder="0–100" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="subject5Input">Subject 5</label>
+                        <input type="number" id="subject5Input" class="mark-input" min="0" max="100" step="any" placeholder="0–100" required>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Real-time Calculation Preview -->
+            <div class="live-preview" aria-live="polite">
+                <div class="preview-item">
+                    <span>Total</span>
+                    <strong id="previewTotal">—</strong>
+                </div>
+                <div class="preview-item">
+                    <span>Average</span>
+                    <strong id="previewAverage">—</strong>
+                </div>
+                <div class="preview-item">
+                    <span>Percentage</span>
+                    <strong id="previewPercentage">—</strong>
+                </div>
+                <div class="preview-item">
+                    <span>Grade</span>
+                    <strong id="previewGrade">—</strong>
+                </div>
+                <div class="preview-item">
+                    <span>Result</span>
+                    <strong id="previewResult">—</strong>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-ghost" data-close-dialog="studentFormModal">Cancel</button>
+                <button type="submit" id="saveStudentBtn" class="btn btn-primary">Save Student</button>
+            </div>
+        </form>
+    </dialog>
+
+    <!-- Individual Student Report Card Modal -->
+    <dialog id="studentDetailModal" class="glass-dialog" aria-labelledby="detailStudentName">
+        <div class="modal-card modal-card-wide">
+            <div class="modal-header">
+                <div class="detail-identity">
+                    <div class="avatar-badge" id="detailAvatar" aria-hidden="true">A</div>
+                    <div>
+                        <h2 id="detailStudentName">Student Name</h2>
+                        <div class="detail-subrow">
+                            <span class="roll-chip" id="detailStudentRoll">ROLL</span>
+                            <span class="grade-badge" id="detailGradeBadge">Grade A</span>
+                            <span class="result-badge" id="detailResultBadge">PASS</span>
+                        </div>
+                    </div>
+                </div>
+                <button type="button" class="icon-close-btn" data-close-dialog="studentDetailModal" aria-label="Close details">
+                    &times;
+                </button>
+            </div>
+
+            <div class="detail-metrics-grid">
+                <div class="metric-tile">
+                    <span>Total Marks</span>
+                    <strong id="detailTotal">0 / 500</strong>
+                </div>
+                <div class="metric-tile">
+                    <span>Average</span>
+                    <strong id="detailAverage">0</strong>
+                </div>
+                <div class="metric-tile">
+                    <span>Percentage</span>
+                    <strong id="detailPercentage">0%</strong>
+                </div>
+                <div class="metric-tile">
+                    <span>Grade</span>
+                    <strong id="detailGrade">F</strong>
+                </div>
+                <div class="metric-tile">
+                    <span>Result</span>
+                    <strong id="detailResult">FAIL</strong>
+                </div>
+            </div>
+
+            <div class="subjects-breakdown">
+                <h3>Subject-wise Performance</h3>
+                <div class="subjects-list" id="detailSubjectsList"></div>
+            </div>
+
+            <div class="modal-footer modal-footer-split">
+                <button type="button" id="detailDeleteBtn" class="btn btn-danger-soft">Delete</button>
+                <div class="modal-footer-actions">
+                    <button type="button" id="detailEditBtn" class="btn btn-secondary">Edit Record</button>
+                    <button type="button" class="btn btn-primary" data-close-dialog="studentDetailModal">Done</button>
+                </div>
+            </div>
+        </div>
+    </dialog>
+
+    <!-- Delete Confirmation Modal -->
+    <dialog id="deleteConfirmModal" class="glass-dialog glass-dialog-sm" aria-labelledby="deleteModalTitle">
+        <div class="modal-card">
+            <div class="modal-header">
+                <div>
+                    <h2 id="deleteModalTitle">Delete Student Record</h2>
+                    <p class="modal-subtitle">This action will permanently remove the student from <code>students.csv</code>.</p>
+                </div>
+                <button type="button" class="icon-close-btn" data-close-dialog="deleteConfirmModal" aria-label="Close confirmation">
+                    &times;
+                </button>
+            </div>
+
+            <div class="delete-target-box">
+                <p>Are you sure you want to delete:</p>
+                <div class="delete-target-info">
+                    <strong id="deleteStudentName">Student Name</strong>
+                    <span class="roll-chip" id="deleteStudentRoll">ROLL</span>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-ghost" data-close-dialog="deleteConfirmModal">Cancel</button>
+                <button type="button" id="confirmDeleteBtn" class="btn btn-danger">Delete Student</button>
+            </div>
+        </div>
+    </dialog>
+
+    <!-- Toast Notifications -->
+    <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
